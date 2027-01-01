@@ -158,7 +158,7 @@ export default function VideoFeed() {
 | `onItemVisible`       | `(item: VideoItem, index: number) => void`               | -            | Callback when item becomes visible            |
 | `onItemHidden`        | `(item: VideoItem, index: number) => void`               | -            | Callback when item becomes hidden             |
 | `onItemClick`         | `(item: VideoItem, index: number) => void`               | -            | Callback when item is clicked                 |
-| `threshold`           | `number`                                                 | `0.75`       | Intersection observer threshold               |
+| `threshold`           | `number`                                                 | `0.75`       | Visible fraction required for playback and callbacks. Zero requires some visible area. |
 | `scrollBehavior`      | `ScrollBehavior`                                         | `'smooth'`   | Scroll behavior for keyboard navigation       |
 | `renderItemOverlay`   | `(item: VideoItem, index: number) => React.ReactNode`    | -            | Custom overlay component for each item        |
 | `endReachedThreshold` | `number`                                                 | `100`        | Distance from bottom to trigger onEndReached  |

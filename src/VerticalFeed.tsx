@@ -217,6 +217,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         }
       });
 
+      const visibilityThreshold = threshold === 0 ? Number.EPSILON : threshold;
       let disconnected = false;
       const observer = new IntersectionObserver(
         entries => {
@@ -230,7 +231,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
             if (!item || Number.isNaN(index)) return;
 
             const intersectionRatio = entry.intersectionRatio ?? (entry.isIntersecting ? 1 : 0);
-            const isVisible = entry.isIntersecting && intersectionRatio >= threshold;
+            const isVisible = entry.isIntersecting && intersectionRatio >= visibilityThreshold;
             const active = activeEntries.get(entry.target);
             const video = entry.target.querySelector('video');
 
@@ -286,7 +287,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         },
         {
           root: container,
-          threshold,
+          threshold: visibilityThreshold,
         }
       );
 
