@@ -397,16 +397,18 @@ const App = (): React.ReactElement => {
   const handleVideoTap = useCallback((item: VideoItem, index: number) => {
     const videoContainer = document.querySelector(`[data-index="${index}"]`);
     const video = videoContainer?.querySelector('video') as HTMLVideoElement | null;
-    if (video) {
-      if (video.paused) {
-        video
-          .play()
-          .then(() => setUserPausedVideos(prev => ({ ...prev, [index]: false })))
-          .catch(() => setUserPausedVideos(prev => ({ ...prev, [index]: true })));
-      } else {
-        video.pause();
-        setUserPausedVideos(prev => ({ ...prev, [index]: true }));
-      }
+    if (!video) return;
+
+    const syncPlayback = () => {
+      const paused = video.paused;
+      setUserPausedVideos(prev => ({ ...prev, [index]: paused }));
+    };
+
+    if (video.paused) {
+      video.play().then(syncPlayback, syncPlayback);
+    } else {
+      video.pause();
+      syncPlayback();
     }
   }, []);
 
