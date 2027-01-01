@@ -1,8 +1,22 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import App from '../App';
 import { setItemVisibility, setMediaPaused, setReducedMotion } from './test-setup';
+
+const deferPlay = (video: HTMLVideoElement) => {
+  let resolve!: () => void;
+  let reject!: (error: Error) => void;
+  const pending = new Promise<void>((done, fail) => {
+    resolve = done;
+    reject = fail;
+  });
+  vi.spyOn(video, 'play').mockImplementationOnce(() => {
+    setMediaPaused(video, false);
+    return pending;
+  });
+  return { resolve, reject };
+};
 
 describe('demo application', () => {
   it('renders three distinct local videos with stable feed items', () => {
@@ -131,6 +145,40 @@ describe('demo application', () => {
     await user.click(screen.getByRole('button', { name: 'Play video' }));
 
     await waitFor(() => expect(screen.getByRole('button', { name: 'Play video' })).toBeVisible());
+  });
+
+  it('keeps the Play button when an earlier play request finishes after a pause', async () => {
+    const user = userEvent.setup();
+    setReducedMotion(true);
+    const { container } = render(<App />);
+    const video = container.querySelector('video')!;
+    const { resolve } = deferPlay(video);
+    const button = screen.getByRole('button', { name: 'Play video' });
+
+    await user.click(button);
+    await user.click(button);
+    expect(video.paused).toBe(true);
+    await act(async () => resolve());
+
+    expect(button).toHaveAccessibleName('Play video');
+  });
+
+  it('ignores a late play rejection after Space resumes playback', async () => {
+    const user = userEvent.setup();
+    setReducedMotion(true);
+    const { container } = render(<App />);
+    const video = container.querySelector('video')!;
+    const { reject } = deferPlay(video);
+    const button = screen.getByRole('button', { name: 'Play video' });
+    const feed = screen.getByRole('feed');
+
+    await user.click(button);
+    fireEvent.keyDown(feed, { key: ' ' });
+    fireEvent.keyDown(feed, { key: ' ' });
+    expect(video.paused).toBe(false);
+    await act(async () => reject(new Error('Interrupted')));
+
+    expect(button).toHaveAccessibleName('Pause video');
   });
 
   it('starts videos paused when the user requests reduced motion', () => {

@@ -768,6 +768,20 @@ describe('VerticalFeed', () => {
     expect(error).not.toHaveBeenCalled();
   });
 
+  it('ignores autoplay failures after a video scrolls out of view', async () => {
+    const onVideoError = jest.fn();
+    render(<VerticalFeed items={[mockItems[0]]} onVideoError={onVideoError} />);
+    const article = screen.getByRole('article');
+    jest.spyOn(article.querySelector('video')!, 'play').mockRejectedValueOnce(new Error('Paused'));
+
+    await act(async () => {
+      observerCallback([createIntersectionEntry(article, true, 1)], {} as IntersectionObserver);
+      observerCallback([createIntersectionEntry(article, false, 0)], {} as IntersectionObserver);
+    });
+
+    expect(onVideoError).not.toHaveBeenCalled();
+  });
+
   it('reports only the current autoplay failure after scrolling away and back', async () => {
     const error = jest.fn();
     render(<VerticalFeed items={[mockItems[0]]} onVideoError={error} />);
