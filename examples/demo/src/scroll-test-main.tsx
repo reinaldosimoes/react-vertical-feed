@@ -2,16 +2,17 @@ import { StrictMode, useRef, useState } from 'react';
 import { createRoot } from 'react-dom/client';
 import { VerticalFeed, type VerticalFeedRef, type VideoItem } from '../../../src/VerticalFeed';
 
-const items: VideoItem[] = ['clouds', 'wind', 'grasshopper'].map(id => ({
+const initialItems: VideoItem[] = ['clouds', 'wind', 'grasshopper'].map(id => ({
   id,
   src: `${import.meta.env.BASE_URL}videos/${id}.mp4`,
-  autoPlay: false,
+  autoPlay: id === 'clouds',
   muted: true,
   playsInline: true,
   preload: 'none',
 }));
 
 const ScrollTestApp = (): React.ReactElement => {
+  const [items, setItems] = useState(initialItems);
   const feedRef = useRef<VerticalFeedRef>(null);
   const [allowPageChaining, setAllowPageChaining] = useState(
     () => new URLSearchParams(window.location.search).get('chain') === 'auto'
@@ -28,7 +29,17 @@ const ScrollTestApp = (): React.ReactElement => {
           gap: 8,
         }}
       >
-        <button id="scroll-to-last" type="button" onClick={() => feedRef.current?.scrollToItem(2)}>
+        <button
+          type="button"
+          onClick={() => setItems([...items, { ...items[0], id: String(items.length) }])}
+        >
+          Append video
+        </button>
+        <button
+          id="scroll-to-last"
+          type="button"
+          onClick={() => feedRef.current?.scrollToItem(items.length - 1)}
+        >
           Scroll to last item
         </button>
         <button

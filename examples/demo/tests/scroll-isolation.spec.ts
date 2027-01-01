@@ -59,3 +59,22 @@ test('keeps imperative and keyboard navigation inside the feed', async ({ page }
   await expect.poll(() => feed.evaluate(element => element.scrollTop)).toBeGreaterThan(250);
   expect(await page.evaluate(() => window.scrollY)).toBe(initialPageY);
 });
+
+test('preserves a manual pause when more videos load', async ({ page }) => {
+  const videos = page.locator('video');
+  const first = videos.first();
+  await expect(first).toBeInViewport();
+  await expect(first).toHaveJSProperty('paused', false);
+  await page.getByRole('feed').press('Space');
+  await expect(first).toHaveJSProperty('paused', true);
+
+  await page.getByRole('button', { name: 'Append video' }).click();
+  await expect(videos).toHaveCount(4);
+  await expect(videos.last()).not.toBeInViewport();
+  await expect(videos.last()).toHaveJSProperty('paused', true);
+  expect(await first.evaluate(video => video.paused)).toBe(true);
+
+  await page.getByRole('button', { name: 'Scroll to last item' }).click();
+  await expect(videos.last()).toBeInViewport();
+  await expect(videos.last()).toHaveJSProperty('paused', false);
+});
