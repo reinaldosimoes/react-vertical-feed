@@ -8,9 +8,13 @@ on:
     paths:
       - '.github/workflows/package.yml'
       - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/**'
       - 'src/**'
       - 'rollup.config.mjs'
       - 'tsconfig.json'
+      - 'jest.config.js'
+      - '.eslintrc.json'
   release:
     types: [published]
 
