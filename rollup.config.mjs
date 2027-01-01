@@ -34,7 +34,6 @@ const config = [
       isAnalyze &&
         visualizer({
           filename: 'dist/bundle-analysis.html',
-          open: true,
           gzipSize: true,
           brotliSize: true,
         }),

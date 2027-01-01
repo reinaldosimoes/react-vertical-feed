@@ -276,6 +276,9 @@ npm run dev
 # Build for production
 npm run build
 
+# Write the bundle report to dist/bundle-analysis.html
+npm run analyze
+
 # Lint code
 npm run lint
 
@@ -315,6 +318,8 @@ The Coverage workflow creates a coverage report for each pull request. To read t
 1. Open the latest Coverage workflow run.
 2. Download the `coverage-report` artifact.
 3. Open `index.html` in a browser.
+
+The same workflow also publishes the `bundle-analysis` artifact. Open `bundle-analysis.html` to see what contributes to the package size.
 
 ## License
 

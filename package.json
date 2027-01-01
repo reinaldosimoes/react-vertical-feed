@@ -37,7 +37,7 @@
     "version": "npm run format && git add -A src",
     "postversion": "git push --follow-tags",
     "size": "size-limit",
-    "analyze": "rollup -c --config-option analyze=true"
+    "analyze": "rollup -c --environment analyze:true"
   },
   "keywords": [
     "react",

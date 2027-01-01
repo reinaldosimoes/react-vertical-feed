@@ -37,5 +37,11 @@ jobs:
         run: npm run build
       - name: Analyze bundle size
         run: npm run analyze
+      - name: Upload bundle analysis
+        uses: actions/upload-artifact@v7
+        with:
+          name: bundle-analysis
+          path: dist/bundle-analysis.html
+          if-no-files-found: error
       - name: Check size limit
         run: npm run size
