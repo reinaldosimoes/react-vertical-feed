@@ -52,6 +52,11 @@ export interface VerticalFeedProps {
   getItemKey?: (item: VideoItem, index: number) => React.Key;
 }
 
+interface VisibleItem {
+  ratio: number;
+  video: HTMLVideoElement | null;
+}
+
 const shouldHandleEvent = (event: React.SyntheticEvent): boolean => {
   const { currentTarget, target } = event;
   if (event.defaultPrevented || !(target instanceof Element) || !currentTarget.contains(target)) {
@@ -97,7 +102,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
     const currentIndexRef = useRef(0);
     const hasCurrentItemRef = useRef(false);
     const endReachedCalledRef = useRef(false);
-    const activeEntriesRef = useRef<Map<Element, number>>(new Map());
+    const activeEntriesRef = useRef(new Map<Element, VisibleItem>());
     const itemsRef = useRef(items);
 
     const onItemVisibleRef = useRef(onItemVisible);
@@ -134,7 +139,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
     const observerKey = useMemo(() => {
       const itemKeys = items.map((item, index) => {
         const itemKey = getItemKeyValue(item, index);
-        return [typeof itemKey, String(itemKey)];
+        return [typeof itemKey, String(itemKey), item.src];
       });
       return JSON.stringify(itemKeys);
     }, [items, getItemKeyValue]);
@@ -193,14 +198,29 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
     }, []);
 
     useEffect(() => {
+      const activeEntries = activeEntriesRef.current;
+      return () => {
+        activeEntries.forEach(({ video }) => video?.pause());
+        activeEntries.clear();
+      };
+    }, []);
+
+    useEffect(() => {
       const container = containerRef.current;
       if (!container) return;
 
       const activeEntries = activeEntriesRef.current;
-      activeEntries.clear();
+      activeEntries.forEach(({ video }, element) => {
+        if (element.parentElement !== container || video?.parentElement !== element) {
+          video?.pause();
+          activeEntries.delete(element);
+        }
+      });
 
+      let disconnected = false;
       const observer = new IntersectionObserver(
         entries => {
+          if (disconnected) return;
           entries.forEach(entry => {
             const indexAttribute = entry.target.getAttribute('data-index');
             if (indexAttribute === null) return;
@@ -211,38 +231,40 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
 
             const intersectionRatio = entry.intersectionRatio ?? (entry.isIntersecting ? 1 : 0);
             const isVisible = entry.isIntersecting && intersectionRatio >= threshold;
-            const wasVisible = activeEntries.has(entry.target);
-            const video = entry.target.querySelector('video') as HTMLVideoElement | null;
+            const active = activeEntries.get(entry.target);
+            const video = entry.target.querySelector('video');
 
-            if (isVisible) {
-              activeEntries.set(entry.target, intersectionRatio);
-
-              if (!wasVisible) {
-                if (video && item.autoPlay !== false) {
-                  video.play().catch(error => {
-                    if (onVideoErrorRef.current) {
-                      onVideoErrorRef.current(item, index, error);
-                    } else {
-                      console.error('Error playing video:', error);
-                    }
-                  });
-                }
-                onItemVisibleRef.current?.(item, index);
-              }
-            } else {
+            if (!isVisible) {
               activeEntries.delete(entry.target);
               video?.pause();
-
-              if (wasVisible) {
-                onItemHiddenRef.current?.(item, index);
-              }
+              if (active) onItemHiddenRef.current?.(item, index);
+              return;
             }
+
+            if (active) {
+              active.ratio = intersectionRatio;
+              return;
+            }
+
+            const visible = { ratio: intersectionRatio, video };
+            activeEntries.set(entry.target, visible);
+            if (video && item.autoPlay !== false) {
+              video.play().catch(error => {
+                if (activeEntries.get(entry.target) !== visible) return;
+                if (onVideoErrorRef.current) {
+                  onVideoErrorRef.current(item, index, error);
+                } else {
+                  console.error('Error playing video:', error);
+                }
+              });
+            }
+            onItemVisibleRef.current?.(item, index);
           });
 
           let nextIndex: number | null = null;
           let highestRatio = -1;
 
-          activeEntries.forEach((ratio, element) => {
+          activeEntries.forEach(({ ratio }, element) => {
             const indexAttribute = element.getAttribute('data-index');
             if (indexAttribute === null || ratio <= highestRatio) return;
 
@@ -272,8 +294,8 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
       mediaElements.forEach(media => observer.observe(media));
 
       return () => {
+        disconnected = true;
         observer.disconnect();
-        activeEntries.clear();
       };
     }, [observerKey, threshold]);
 
@@ -391,6 +413,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
             {isLoading ? loadingComponent : null}
             {hasError ? errorComponent : null}
             <video
+              key={item.src}
               src={item.src}
               muted={item.muted ?? true}
               playsInline={item.playsInline ?? true}
