@@ -213,6 +213,59 @@ describe('VerticalFeed', () => {
     expect(screen.getByTestId('error')).toBeInTheDocument();
   });
 
+  it('clears a media error when the same source loads successfully on retry', () => {
+    const { container } = render(
+      <VerticalFeed items={[mockItems[0]]} errorComponent={<div>Unavailable</div>} />
+    );
+    const video = container.querySelector('video')!;
+    fireEvent.error(video);
+    expect(screen.getByText('Unavailable')).toBeVisible();
+    expect(video).not.toBeVisible();
+
+    fireEvent.loadedData(video);
+    expect(screen.queryByText('Unavailable')).not.toBeInTheDocument();
+    expect(video).toBeVisible();
+  });
+
+  it('keeps loading updates local to the video without rendering every overlay again', () => {
+    const overlay = jest.fn(() => null);
+    const { container } = render(
+      <VerticalFeed items={mockItems} loadingComponent="Loading" renderItemOverlay={overlay} />
+    );
+    expect(screen.getAllByText('Loading')).toHaveLength(2);
+    overlay.mockClear();
+    fireEvent.loadedData(container.querySelector('video')!);
+    expect(screen.getAllByText('Loading')).toHaveLength(1);
+    expect(overlay).not.toHaveBeenCalled();
+  });
+
+  it('targets the feed item even when custom content has its own indexes and videos', () => {
+    const ref = React.createRef<VerticalFeedRef>();
+    render(
+      <VerticalFeed
+        ref={ref}
+        items={mockItems}
+        loadingComponent={<video src="preview.mp4" data-index="1" />}
+      />
+    );
+    const feed = screen.getByRole('feed');
+    const articles = screen.getAllByRole('article');
+    const preview = articles[0].querySelector('video')!;
+    const playPreview = jest.fn().mockResolvedValue(undefined);
+    Object.defineProperty(preview, 'play', { value: playPreview });
+    jest.spyOn(articles[1], 'getBoundingClientRect').mockReturnValue({ top: 320 } as DOMRect);
+
+    ref.current?.scrollToItem(1);
+    expect(Element.prototype.scrollTo).toHaveBeenCalledWith({ top: 320, behavior: 'smooth' });
+    act(() => {
+      observerCallback([createIntersectionEntry(articles[0], true, 1)], {} as IntersectionObserver);
+    });
+    fireEvent.keyDown(feed, { key: ' ' });
+    expect(playPreview).not.toHaveBeenCalled();
+    expect(HTMLVideoElement.prototype.play).toHaveBeenCalledTimes(2);
+    expect(mockObserve).not.toHaveBeenCalledWith(preview);
+  });
+
   it('applies custom className and style', () => {
     const className = 'custom-feed';
     const style = { backgroundColor: 'red' };
