@@ -4,6 +4,21 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.3] - 2027-01-01
+
+### Fixed
+
+- Keep a manually paused video paused when more items load.
+- Respect `preload="none"` on offscreen videos and require visible video area when `threshold` is zero.
+- Stop removed videos and ignore stale autoplay errors after scrolling or changing sources.
+- Clear the error message when a video loads successfully on retry.
+- Keep overlay controls and native media controls from triggering `onItemClick` or feed shortcuts.
+
+### Changed
+
+- Update loading and error states per video so other overlays do not rerender.
+- Start the demo with `npm run dev` from the repository root and generate a bundle report with `npm run analyze`.
+
 ## [0.2.2] - 2026-08-26
 
 ### Fixed
@@ -88,7 +103,8 @@ All notable changes to this project are documented here. The format follows [Kee
 
 Earlier release history is available in the [GitHub releases](https://github.com/reinaldosimoes/react-vertical-feed/releases).
 
-[Unreleased]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.2.2...HEAD
+[Unreleased]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.2.3...HEAD
+[0.2.3]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.2.2...v0.2.3
 [0.2.2]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.2.1...v0.2.2
 [0.2.1]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.2.0...v0.2.1
 [0.2.0]: https://github.com/reinaldosimoes/react-vertical-feed/compare/v0.1.21...v0.2.0
