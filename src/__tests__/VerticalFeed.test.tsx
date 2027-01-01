@@ -115,7 +115,7 @@ describe('VerticalFeed', () => {
     videos.forEach((video, index) => {
       expect(video).toHaveAttribute('src', mockItems[index].src);
       expect(video.controls).toBe(true);
-      expect(video.autoplay).toBe(true);
+      expect(video.autoplay).toBe(false);
       expect(video.muted).toBe(true);
       expect(video.playsInline).toBe(true);
     });

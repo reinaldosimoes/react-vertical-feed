@@ -82,7 +82,7 @@ export function App() {
 }
 ```
 
-Videos are muted, inline, and set to autoplay by default. These defaults support browser autoplay rules. Set `autoPlay: false` on an item to turn off autoplay for that item.
+Videos play muted and inline by default. The feed starts playback when an item reaches the visibility threshold. Set `autoPlay: false` on an item to require manual playback.
 
 ### Embedded feeds
 
@@ -189,7 +189,7 @@ interface VerticalFeedRef {
 }
 ```
 
-Give each dynamic item an `id`. You can also provide `getItemKey`. A stable key keeps loading and error state with the correct item after a reorder or prepend operation.
+Give each dynamic item an `id`. You can also provide `getItemKey`. A stable key keeps loading and error state with the correct item after a reorder or prepend operation. Appending items preserves a manual pause on the visible video.
 
 ### Keyboard Navigation
 
@@ -256,7 +256,7 @@ The runtime also requires:
 
 ## Performance
 
-The component uses these performance controls:
+Set `defaultPreload="none"` to defer media requests until playback. You can override this hint with `preload` on individual items. The feed calls `play()` when a video becomes visible. Setting the native `autoplay` attribute on every video would let the browser fetch offscreen media early.
 
 - Browser-native video preload controls
 - Automatic observer cleanup

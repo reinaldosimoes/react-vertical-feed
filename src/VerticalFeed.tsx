@@ -418,7 +418,6 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
               muted={item.muted ?? true}
               playsInline={item.playsInline ?? true}
               controls={item.controls ?? false}
-              autoPlay={item.autoPlay ?? true}
               loop={item.loop ?? false}
               poster={item.poster}
               preload={item.preload ?? defaultPreload}
