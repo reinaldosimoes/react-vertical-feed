@@ -52,6 +52,22 @@ export interface VerticalFeedProps {
   getItemKey?: (item: VideoItem, index: number) => React.Key;
 }
 
+const shouldHandleEvent = (event: React.SyntheticEvent): boolean => {
+  const { currentTarget, target } = event;
+  if (event.defaultPrevented || !(target instanceof Element) || !currentTarget.contains(target)) {
+    return false;
+  }
+
+  const control = target.closest(`
+    button, a, input, textarea, select, label, summary, video[controls], audio[controls],
+    [contenteditable]:not([contenteditable="false"]),
+    [role="button"], [role="slider"], [role="link"], [role="textbox"], [role="checkbox"],
+    [role="radio"], [role="switch"], [role="tab"], [role="listbox"], [role="combobox"],
+    [role="option"], [role="menuitem"]
+  `);
+  return !currentTarget.contains(control);
+};
+
 export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
   (
     {
@@ -276,17 +292,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
 
     const handleKeyDown = useCallback(
       (e: React.KeyboardEvent) => {
-        if (!containerRef.current) return;
-
-        const target = e.target as HTMLElement;
-        if (
-          target !== e.currentTarget &&
-          target.closest(
-            'button, a, input, textarea, select, video[controls], [contenteditable="true"], [role="button"], [role="slider"], [role="link"], [role="textbox"], [role="checkbox"], [role="radio"], [role="switch"], [role="tab"]'
-          )
-        ) {
-          return;
-        }
+        if (!containerRef.current || !shouldHandleEvent(e)) return;
 
         const { scrollTop, clientHeight, scrollHeight } = containerRef.current;
         const scrollAmount = clientHeight;
@@ -355,9 +361,16 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
           <div
             key={itemKey}
             data-index={index}
-            onClick={() => onItemClick?.(item, index)}
+            onClick={event => {
+              if (onItemClick && shouldHandleEvent(event)) onItemClick(item, index);
+            }}
             onKeyDown={event => {
-              if (event.target === event.currentTarget && onItemClick && event.key === 'Enter') {
+              if (
+                onItemClick &&
+                event.key === 'Enter' &&
+                event.target === event.currentTarget &&
+                !event.defaultPrevented
+              ) {
                 event.preventDefault();
                 event.stopPropagation();
                 onItemClick(item, index);

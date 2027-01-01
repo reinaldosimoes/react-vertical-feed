@@ -104,7 +104,7 @@ The `style` prop overrides the default component styles.
 
 ### Interactive overlays
 
-Use `renderItemOverlay` for captions and controls. Stop click propagation on each interactive control when the feed has an `onItemClick` handler.
+Use `renderItemOverlay` for captions and controls. Clicks on buttons, links, form controls, and videos with native controls skip `onItemClick`. Clicks on plain captions and videos without controls still select the item.
 
 ```tsx
 <VerticalFeed
@@ -113,10 +113,7 @@ Use `renderItemOverlay` for captions and controls. Stop click propagation on eac
   renderItemOverlay={(item, index) => (
     <button
       type="button"
-      onClick={event => {
-        event.stopPropagation();
-        console.log('Liked', item.id, index);
-      }}
+      onClick={() => console.log('Liked', item.id, index)}
       style={{ position: 'absolute', right: 24, bottom: 24 }}
     >
       Like
@@ -206,7 +203,7 @@ Give each dynamic item an `id`. You can also provide `getItemKey`. A stable key 
 
 Move keyboard focus to the feed before you use these keys. The feed prevents the browser page from performing the same keyboard scroll.
 
-An interactive overlay control owns its keyboard input. The feed does not handle a navigation key when the focused element is a button, link, form control, editable element, or supported interactive ARIA role.
+Buttons, links, form controls, editable elements, native video controls, and supported ARIA widgets keep their keyboard input. The feed also ignores clicks and key presses that a custom overlay cancels with `event.preventDefault()`.
 
 When you provide `onItemClick`, each item can receive keyboard focus. Press Enter to activate the focused item.
 
