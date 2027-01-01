@@ -57,6 +57,56 @@ interface VisibleItem {
   video: HTMLVideoElement | null;
 }
 
+interface FeedVideoProps extends Pick<
+  VerticalFeedProps,
+  'loadingComponent' | 'errorComponent' | 'defaultPreload' | 'onVideoError'
+> {
+  item: VideoItem;
+  index: number;
+}
+
+const FeedVideo = ({
+  item,
+  index,
+  defaultPreload,
+  loadingComponent,
+  errorComponent,
+  onVideoError,
+}: FeedVideoProps) => {
+  const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading');
+
+  return (
+    <>
+      {status === 'loading' ? loadingComponent : null}
+      {status === 'error' ? errorComponent : null}
+      <video
+        data-feed-video=""
+        src={item.src}
+        muted={item.muted ?? true}
+        playsInline={item.playsInline ?? true}
+        controls={item.controls ?? false}
+        loop={item.loop ?? false}
+        poster={item.poster}
+        preload={item.preload ?? defaultPreload}
+        onLoadedData={() => setStatus('ready')}
+        onError={() => {
+          setStatus('error');
+          onVideoError?.(item, index, new Error(`Failed to load video: ${item.src}`));
+        }}
+        style={{
+          width: '100%',
+          height: '100%',
+          objectFit: 'cover',
+          display: status === 'error' && errorComponent ? 'none' : 'block',
+        }}
+      />
+    </>
+  );
+};
+
+const getFeedVideo = (element: Element) =>
+  element.querySelector<HTMLVideoElement>(':scope > video[data-feed-video]');
+
 const shouldHandleEvent = (event: React.SyntheticEvent): boolean => {
   const { currentTarget, target } = event;
   if (event.defaultPrevented || !(target instanceof Element) || !currentTarget.contains(target)) {
@@ -97,8 +147,6 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
     ref
   ) => {
     const containerRef = useRef<HTMLDivElement>(null);
-    const [loadingStates, setLoadingStates] = useState<Record<string, boolean>>({});
-    const [errorStates, setErrorStates] = useState<Record<string, boolean>>({});
     const currentIndexRef = useRef(0);
     const hasCurrentItemRef = useRef(false);
     const endReachedCalledRef = useRef(false);
@@ -118,41 +166,16 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
       itemsRef.current = items;
     });
 
-    const getItemKeyValue = useCallback(
-      (item: VideoItem, index: number) => getItemKey?.(item, index) ?? item.id ?? index,
-      [getItemKey]
-    );
-
-    const getMediaStateKey = useCallback(
-      (item: VideoItem, index: number) => {
-        const itemKey = getItemKeyValue(item, index);
-        return JSON.stringify([typeof itemKey, String(itemKey), item.src]);
-      },
-      [getItemKeyValue]
-    );
-
-    const mediaStateKeys = useMemo(
-      () => new Set(items.map((item, index) => getMediaStateKey(item, index))),
-      [items, getMediaStateKey]
-    );
-
-    const observerKey = useMemo(() => {
+    const { itemKeys, observerKey } = useMemo(() => {
       const itemKeys = items.map((item, index) => {
-        const itemKey = getItemKeyValue(item, index);
-        return [typeof itemKey, String(itemKey), item.src];
+        const key = getItemKey?.(item, index) ?? item.id ?? index;
+        return `${typeof key}:${key}`;
       });
-      return JSON.stringify(itemKeys);
-    }, [items, getItemKeyValue]);
+      const observerKey = JSON.stringify(items.map((item, index) => [itemKeys[index], item.src]));
+      return { itemKeys, observerKey };
+    }, [items, getItemKey]);
 
     useEffect(() => {
-      const pruneState = (state: Record<string, boolean>) => {
-        const entries = Object.entries(state).filter(([key]) => mediaStateKeys.has(key));
-        return entries.length === Object.keys(state).length ? state : Object.fromEntries(entries);
-      };
-
-      setLoadingStates(pruneState);
-      setErrorStates(pruneState);
-
       if (items.length === 0) {
         currentIndexRef.current = 0;
         hasCurrentItemRef.current = false;
@@ -160,7 +183,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         currentIndexRef.current = items.length - 1;
         hasCurrentItemRef.current = false;
       }
-    }, [items.length, mediaStateKeys]);
+    }, [items.length]);
 
     useEffect(() => {
       endReachedCalledRef.current = false;
@@ -172,7 +195,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         scrollToItem: (index: number, behavior: ScrollBehavior = scrollBehavior) => {
           const container = containerRef.current;
           if (!container || index < 0 || index >= items.length) return;
-          const targetElement = container.querySelector<HTMLElement>(`[data-index="${index}"]`);
+          const targetElement = container.children[index];
           if (targetElement) {
             const containerRect = container.getBoundingClientRect();
             const targetRect = targetElement.getBoundingClientRect();
@@ -186,16 +209,6 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
       }),
       [scrollBehavior, items.length]
     );
-
-    const handleMediaLoad = useCallback((stateKey: string) => {
-      setLoadingStates(prev => ({ ...prev, [stateKey]: false }));
-    }, []);
-
-    const handleMediaError = useCallback((stateKey: string, item: VideoItem, index: number) => {
-      setErrorStates(prev => ({ ...prev, [stateKey]: true }));
-      setLoadingStates(prev => ({ ...prev, [stateKey]: false }));
-      onVideoErrorRef.current?.(item, index, new Error(`Failed to load video: ${item.src}`));
-    }, []);
 
     useEffect(() => {
       const activeEntries = activeEntriesRef.current;
@@ -233,7 +246,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
             const intersectionRatio = entry.intersectionRatio ?? (entry.isIntersecting ? 1 : 0);
             const isVisible = entry.isIntersecting && intersectionRatio >= visibilityThreshold;
             const active = activeEntries.get(entry.target);
-            const video = entry.target.querySelector('video');
+            const video = getFeedVideo(entry.target);
 
             if (!isVisible) {
               activeEntries.delete(entry.target);
@@ -291,8 +304,7 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         }
       );
 
-      const mediaElements = container.querySelectorAll('[data-index]');
-      mediaElements.forEach(media => observer.observe(media));
+      Array.from(container.children).forEach(element => observer.observe(element));
 
       return () => {
         disconnected = true;
@@ -323,10 +335,8 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
         switch (e.key) {
           case ' ': {
             e.preventDefault();
-            const currentElement = containerRef.current.querySelector(
-              `[data-index="${currentIndexRef.current}"]`
-            );
-            const video = currentElement?.querySelector('video') as HTMLVideoElement | null;
+            const currentElement = containerRef.current.children[currentIndexRef.current];
+            const video = currentElement && getFeedVideo(currentElement);
             if (video) {
               if (video.paused) {
                 const currentIndex = currentIndexRef.current;
@@ -373,16 +383,11 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
       [scrollBehavior]
     );
 
-    const defaultRenderItem = useCallback(
-      (item: VideoItem, index: number) => {
-        const itemKey = getItemKeyValue(item, index);
-        const stateKey = getMediaStateKey(item, index);
-        const isLoading = loadingStates[stateKey] ?? true;
-        const hasError = errorStates[stateKey] ?? false;
-
-        return (
+    const mediaElements = useMemo(
+      () =>
+        items.map((item, index) => (
           <div
-            key={itemKey}
+            key={itemKeys[index]}
             data-index={index}
             onClick={event => {
               if (onItemClick && shouldHandleEvent(event)) onItemClick(item, index);
@@ -411,49 +416,28 @@ export const VerticalFeed = forwardRef<VerticalFeedRef, VerticalFeedProps>(
             aria-posinset={index + 1}
             aria-setsize={items.length}
           >
-            {isLoading ? loadingComponent : null}
-            {hasError ? errorComponent : null}
-            <video
+            <FeedVideo
               key={item.src}
-              src={item.src}
-              muted={item.muted ?? true}
-              playsInline={item.playsInline ?? true}
-              controls={item.controls ?? false}
-              loop={item.loop ?? false}
-              poster={item.poster}
-              preload={item.preload ?? defaultPreload}
-              onLoadedData={() => handleMediaLoad(stateKey)}
-              onError={() => handleMediaError(stateKey, item, index)}
-              style={{
-                width: '100%',
-                height: '100%',
-                objectFit: 'cover',
-                display: hasError && errorComponent ? 'none' : 'block',
-              }}
+              item={item}
+              index={index}
+              loadingComponent={loadingComponent}
+              errorComponent={errorComponent}
+              defaultPreload={defaultPreload}
+              onVideoError={onVideoError}
             />
             {renderItemOverlay && renderItemOverlay(item, index)}
           </div>
-        );
-      },
+        )),
       [
-        loadingStates,
-        errorStates,
+        items,
+        itemKeys,
         loadingComponent,
         errorComponent,
-        handleMediaLoad,
-        handleMediaError,
+        defaultPreload,
+        onVideoError,
         onItemClick,
         renderItemOverlay,
-        defaultPreload,
-        getItemKeyValue,
-        getMediaStateKey,
-        items.length,
       ]
-    );
-
-    const mediaElements = useMemo(
-      () => items.map((item, index) => defaultRenderItem(item, index)),
-      [items, defaultRenderItem]
     );
 
     return (
