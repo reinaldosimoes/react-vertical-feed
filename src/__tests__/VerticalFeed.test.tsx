@@ -131,6 +131,64 @@ describe('VerticalFeed', () => {
     expect(handleItemClick).toHaveBeenCalledWith(mockItems[0], 0);
   });
 
+  it('keeps overlay and native control clicks separate from item clicks', () => {
+    const select = jest.fn();
+    const like = jest.fn();
+    const { container } = render(
+      <VerticalFeed
+        items={[mockItems[0], { ...mockItems[1], controls: false }]}
+        onItemClick={select}
+        renderItemOverlay={(_, index) =>
+          index === 0 ? (
+            <button type="button" onClick={like}>
+              <span>Like</span>
+            </button>
+          ) : (
+            <span>Caption</span>
+          )
+        }
+      />
+    );
+
+    const videos = container.querySelectorAll('video');
+    fireEvent.click(screen.getByText('Like'));
+    fireEvent.click(videos[0]);
+    expect(like).toHaveBeenCalledTimes(1);
+    expect(select).not.toHaveBeenCalled();
+
+    fireEvent.click(videos[1]);
+    fireEvent.click(screen.getByText('Caption'));
+    expect(select).toHaveBeenCalledTimes(2);
+    expect(select).toHaveBeenCalledWith(expect.objectContaining({ id: '2' }), 1);
+  });
+
+  it('respects clicks and keys canceled by a custom overlay', () => {
+    const select = jest.fn();
+    render(
+      <VerticalFeed
+        items={[mockItems[0]]}
+        onItemClick={select}
+        renderItemOverlay={() => (
+          <div
+            tabIndex={0}
+            onClick={event => event.preventDefault()}
+            onKeyDown={event => event.preventDefault()}
+          >
+            Chapters
+          </div>
+        )}
+      />
+    );
+
+    const chapters = screen.getByText('Chapters');
+    fireEvent.click(chapters);
+    fireEvent.keyDown(chapters, { key: 'ArrowDown' });
+    fireEvent.keyDown(chapters, { key: ' ' });
+    expect(select).not.toHaveBeenCalled();
+    expect(Element.prototype.scrollTo).not.toHaveBeenCalled();
+    expect(HTMLVideoElement.prototype.play).not.toHaveBeenCalled();
+  });
+
   it('renders loading components for each item initially', () => {
     const loadingComponent = <div data-testid="loading">Loading...</div>;
     render(<VerticalFeed items={mockItems} loadingComponent={loadingComponent} />);
@@ -825,6 +883,10 @@ describe('VerticalFeed', () => {
             <div contentEditable suppressContentEditableWarning>
               Editable caption
             </div>
+            <div contentEditable="plaintext-only" suppressContentEditableWarning>
+              Plain text
+            </div>
+            <div role="listbox" aria-label="Quality" tabIndex={0} />
             <div role="switch" aria-checked="false" tabIndex={0}>
               Autoplay
             </div>
@@ -838,6 +900,8 @@ describe('VerticalFeed', () => {
       [screen.getByRole('textbox', { name: 'Comment' }), 'End'],
       [screen.getByRole('link', { name: 'Details' }), 'ArrowDown'],
       [container.querySelector('[contenteditable="true"]')!, ' '],
+      [screen.getByText('Plain text'), ' '],
+      [screen.getByRole('listbox', { name: 'Quality' }), 'ArrowDown'],
       [screen.getByRole('switch', { name: 'Autoplay' }), 'ArrowUp'],
     ];
 
