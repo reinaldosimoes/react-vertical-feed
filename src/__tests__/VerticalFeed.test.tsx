@@ -704,6 +704,94 @@ describe('VerticalFeed', () => {
     expect(HTMLVideoElement.prototype.play).toHaveBeenCalledTimes(1);
   });
 
+  it('keeps a paused item visible when appending and ignores queued entries from the old list', () => {
+    const visible = jest.fn();
+    const hidden = jest.fn();
+    const props = { onItemVisible: visible, onItemHidden: hidden };
+    const { rerender } = render(<VerticalFeed items={[mockItems[0]]} {...props} />);
+    const article = screen.getByRole('article');
+    const video = article.querySelector('video')!;
+    const firstObserver = observerCallback;
+    const entry = createIntersectionEntry(article, true, 1);
+
+    act(() => firstObserver([entry], {} as IntersectionObserver));
+    video.pause();
+    rerender(<VerticalFeed items={mockItems} {...props} />);
+    act(() => {
+      observerCallback([entry], {} as IntersectionObserver);
+      firstObserver([createIntersectionEntry(article, false, 0)], {} as IntersectionObserver);
+    });
+
+    expect(video.play).toHaveBeenCalledTimes(1);
+    expect(visible).toHaveBeenCalledTimes(1);
+    expect(hidden).not.toHaveBeenCalled();
+  });
+
+  it('starts replacement media and drops errors from the previous source', async () => {
+    const error = jest.fn();
+    const { rerender } = render(<VerticalFeed items={[mockItems[0]]} onVideoError={error} />);
+    const original = screen.getByRole('article');
+    let reject!: (error: Error) => void;
+    const pending = new Promise<void>((_, fail) => {
+      reject = fail;
+    });
+    const video = original.querySelector('video')!;
+    jest.spyOn(video, 'play').mockReturnValueOnce(pending);
+    act(() => {
+      observerCallback([createIntersectionEntry(original, true, 1)], {} as IntersectionObserver);
+    });
+
+    const replacement = { ...mockItems[0], src: 'replacement.mp4' };
+    rerender(<VerticalFeed items={[replacement]} onVideoError={error} />);
+    const article = screen.getByRole('article');
+    const play = jest.spyOn(article.querySelector('video')!, 'play').mockClear();
+    await act(async () => {
+      observerCallback([createIntersectionEntry(article, true, 1)], {} as IntersectionObserver);
+      reject(new Error('Previous source interrupted'));
+    });
+
+    expect(play).toHaveBeenCalledTimes(1);
+    expect(error).not.toHaveBeenCalled();
+  });
+
+  it('reports only the current autoplay failure after scrolling away and back', async () => {
+    const error = jest.fn();
+    render(<VerticalFeed items={[mockItems[0]]} onVideoError={error} />);
+    const article = screen.getByRole('article');
+    const visible = createIntersectionEntry(article, true, 1);
+    const blocked = new Error('Blocked');
+    const play = HTMLVideoElement.prototype.play as jest.Mock;
+    play.mockRejectedValueOnce(new Error('Interrupted')).mockRejectedValueOnce(blocked);
+
+    await act(async () => {
+      observerCallback(
+        [visible, createIntersectionEntry(article, false, 0), visible],
+        {} as IntersectionObserver
+      );
+    });
+
+    expect(error.mock.calls).toEqual([[mockItems[0], 0, blocked]]);
+  });
+
+  it('stops removed media and ignores visibility changes after unmount', () => {
+    const visible = jest.fn();
+    const { rerender, unmount } = render(<VerticalFeed items={mockItems} onItemVisible={visible} />);
+    const [first, second] = screen.getAllByRole('article');
+    const pause = jest.fn();
+    Object.defineProperty(first.querySelector('video'), 'pause', { value: pause });
+    act(() => {
+      observerCallback([createIntersectionEntry(first, true, 1)], {} as IntersectionObserver);
+    });
+    rerender(<VerticalFeed items={[mockItems[1]]} onItemVisible={visible} />);
+    expect(pause).toHaveBeenCalledTimes(1);
+
+    unmount();
+    act(() => {
+      observerCallback([createIntersectionEntry(second, true, 1)], {} as IntersectionObserver);
+    });
+    expect(visible).toHaveBeenCalledTimes(1);
+  });
+
   it('reports native media loading errors', () => {
     const handleVideoError = jest.fn();
     const { container } = render(
