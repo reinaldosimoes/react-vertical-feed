@@ -47,7 +47,9 @@ The package declares no runtime dependencies. It requires React and React DOM as
 
 [Live Demo](https://reinaldosimoes.github.io/react-vertical-feed/)
 
-Open the browser console to see visibility and end-of-feed events.
+Select **Install** to copy the npm command. [Run a two-video feed](https://reinaldosimoes.github.io/react-vertical-feed/starter.html) or [read its source](examples/demo/src/starter.tsx). The example uses the two MP4 files in `examples/demo/public/videos` named `clouds.mp4` and `wind.mp4`.
+
+Open the browser console to see visibility and end-of-feed events in the full demo.
 
 <img src="./demo.gif" alt="React Vertical Feed Demo" width="300"/>
 

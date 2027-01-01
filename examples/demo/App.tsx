@@ -8,8 +8,7 @@ import {
   Bookmark,
   Share,
   Plus,
-  Search,
-  PlayCircle,
+  X,
   Home,
   Users,
   Inbox,
@@ -77,6 +76,57 @@ const usePrefersReducedMotion = (): boolean => {
   return prefersReducedMotion;
 };
 
+const installCommand = 'npm install react-vertical-feed';
+
+function InstallGuide() {
+  const dialog = React.useRef<HTMLDialogElement>(null);
+  const command = React.useRef<HTMLInputElement>(null);
+  const [message, setMessage] = useState('');
+
+  async function copyCommand() {
+    try {
+      await navigator.clipboard.writeText(installCommand);
+      setMessage('Copied');
+    } catch {
+      command.current?.focus();
+      command.current?.select();
+      setMessage('Select and copy the command manually.');
+    }
+  }
+
+  return (
+    <>
+      <button
+        type="button"
+        className="install-trigger"
+        aria-haspopup="dialog"
+        onClick={() => {
+          setMessage('');
+          dialog.current?.showModal();
+        }}
+      >
+        Install
+      </button>
+      <dialog className="install-guide" aria-labelledby="install-title" ref={dialog}>
+        <div className="install-heading">
+          <h2 id="install-title">React Vertical Feed</h2>
+          <button type="button" aria-label="Close" onClick={() => dialog.current?.close()}>
+            <X size={20} />
+          </button>
+        </div>
+        <p>Run this in your React project.</p>
+        <input ref={command} aria-label="Install command" readOnly value={installCommand}
+          onFocus={event => event.target.select()} />
+        <button type="button" className="install-trigger" onClick={copyCommand}>
+          Copy command
+        </button>
+        <p role="status">{message}</p>
+        <a href="./starter.html">Run the two-video example</a>
+      </dialog>
+    </>
+  );
+}
+
 interface TopNavigationProps {
   activeTab: string;
   onTabChange: (tab: string) => void;
@@ -101,14 +151,7 @@ const TopNavigation: React.FC<TopNavigationProps> = ({ activeTab, onTabChange })
           </button>
         ))}
       </div>
-      <div className="top-nav-right">
-        <div className="nav-icon">
-          <PlayCircle size={24} />
-        </div>
-        <div className="nav-icon">
-          <Search size={24} />
-        </div>
-      </div>
+      <InstallGuide />
     </div>
   );
 };

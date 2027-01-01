@@ -90,18 +90,54 @@ body {
   border-radius: 1px;
 }
 
-.top-nav-right {
-  display: flex;
-  align-items: center;
-  gap: 16px;
+.install-trigger {
+  padding: 0 16px;
+  min-height: 44px;
+  background: white;
+  border: 0;
+  color: #111;
+  border-radius: 24px;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
 }
 
-.nav-icon {
-  color: #ffffff;
+.install-guide {
+  margin: auto;
+  width: min(380px, calc(100% - 24px));
+  padding: 20px;
+  color: white;
+  background: #191919;
+  border: 1px solid #444;
+  border-radius: 18px;
+  line-height: 1.5;
+}
+
+.install-guide::backdrop { background: rgb(0 0 0 / 65%); }
+.install-heading { display: flex; align-items: center; justify-content: space-between; }
+.install-heading h2 { font-size: 19px; }
+.install-heading button {
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 10px;
   cursor: pointer;
-  display: flex;
-  align-items: center;
-  justify-content: center;
+}
+.install-guide input {
+  display: block;
+  width: 100%;
+  font: 13px monospace;
+  color: white;
+  background: #080808;
+  padding: 14px 6px;
+  margin: 12px 0;
+  border: none;
+  border-radius: 6px;
+}
+.install-guide [role="status"] { min-height: 30px; margin-top: 6px; font-size: 14px; }
+.install-guide a { color: white; text-underline-offset: 4px; }
+@media (max-width: 440px) {
+  .top-nav-center { justify-content: flex-start; padding: 0 12px 0 0; }
 }
 
 /* Right Sidebar */
