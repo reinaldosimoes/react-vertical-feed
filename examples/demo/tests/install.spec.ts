@@ -24,6 +24,7 @@ test('offers manual copy on a phone and opens the working example', async ({ pag
   await page.getByRole('button', { name: 'Copy command' }).click();
   const command = page.getByLabel('Install command');
   await expect(command).toBeFocused();
+  expect(await command.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const selection = await command.evaluate((el: HTMLInputElement) =>
     el.value.slice(el.selectionStart!, el.selectionEnd!)
   );

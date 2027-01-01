@@ -104,8 +104,9 @@ body {
 
 .install-guide {
   margin: auto;
-  width: min(380px, calc(100% - 24px));
-  padding: 20px;
+  width: 380px;
+  max-width: calc(100% - 24px);
+  padding: clamp(12px, 4vw, 20px);
   color: white;
   background: #191919;
   border: 1px solid #444;
