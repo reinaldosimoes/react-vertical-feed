@@ -26,10 +26,11 @@ By participating in this project, you agree to abide by the [Code of Conduct](CO
 2. Install dependencies:
 
    ```bash
-   npm install
+   npm ci
+   npm --prefix examples/demo ci
    ```
 
-3. Start development server:
+3. Start the demo.
    ```bash
    npm run dev
    ```

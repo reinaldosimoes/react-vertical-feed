@@ -17,11 +17,12 @@ This project demonstrates the `react-vertical-feed` component.
 Run these commands from the repository root.
 
 ```bash
-# Install the locked demo dependencies
+# Install the package and demo dependencies
+npm ci
 npm --prefix examples/demo ci
 
 # Start the development server
-npm --prefix examples/demo run dev
+npm run dev
 ```
 
 ## Verify the demo

@@ -269,7 +269,8 @@ The component uses these performance controls:
 # Install the locked dependencies
 npm ci
 
-# Run development server
+# Install and start the demo
+npm --prefix examples/demo ci
 npm run dev
 
 # Build for production

@@ -1,5 +1,4 @@
 import typescript from '@rollup/plugin-typescript';
-import postcss from 'rollup-plugin-postcss';
 import resolve from '@rollup/plugin-node-resolve';
 import commonjs from '@rollup/plugin-commonjs';
 import peerDepsExternal from 'rollup-plugin-peer-deps-external';
@@ -32,7 +31,6 @@ const config = [
         exclude: ['**/__tests__/**'],
         declaration: false,
       }),
-      postcss(),
       isAnalyze &&
         visualizer({
           filename: 'dist/bundle-analysis.html',
