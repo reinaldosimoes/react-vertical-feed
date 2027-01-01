@@ -79,7 +79,9 @@ test('preserves a manual pause when more videos load', async ({ page }) => {
   await expect(videos.last()).toHaveJSProperty('paused', false);
 });
 
-test('defers preload-none requests until a video has visible area at threshold zero', async ({ page }) => {
+test('defers preload-none requests until a video has visible area at threshold zero', async ({
+  page,
+}) => {
   const videos = page.locator('video');
   const requestedVideos = async () =>
     (await page.requests())

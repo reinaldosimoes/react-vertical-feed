@@ -2,33 +2,6 @@ import React from 'react';
 import { render, screen, fireEvent, act } from '@testing-library/react';
 import { VerticalFeed, VerticalFeedRef, VideoItem } from '../VerticalFeed';
 
-// Extend Window interface
-declare global {
-  interface Window {
-    intersectionObserverCallback: IntersectionObserverCallback;
-  }
-}
-
-// Mock IntersectionObserver
-const mockDisconnect = jest.fn();
-const mockObserve = jest.fn();
-const mockUnobserve = jest.fn();
-
-const mockIntersectionObserver = jest.fn().mockImplementation(callback => {
-  window.intersectionObserverCallback = callback;
-  return {
-    observe: mockObserve,
-    unobserve: mockUnobserve,
-    disconnect: mockDisconnect,
-    root: null,
-    rootMargin: '',
-    thresholds: [],
-    takeRecords: () => [],
-  };
-});
-
-window.IntersectionObserver = mockIntersectionObserver;
-
 const createIntersectionEntry = (
   target: Element,
   isIntersecting: boolean,
@@ -65,30 +38,18 @@ describe('VerticalFeed', () => {
 
   let mockDisconnect: jest.Mock;
   let mockObserve: jest.Mock;
-  let mockUnobserve: jest.Mock;
-  let mockObserver: { disconnect: jest.Mock; observe: jest.Mock; unobserve: jest.Mock };
   let mockIntersectionObserver: jest.Mock;
   let observerCallback: IntersectionObserverCallback;
 
   beforeEach(() => {
-    // Mock scrollTo method
     Element.prototype.scrollTo = jest.fn();
-    // Mock video methods
     HTMLVideoElement.prototype.play = jest.fn().mockResolvedValue(undefined);
     HTMLVideoElement.prototype.pause = jest.fn();
-    // Reset IntersectionObserver mocks
     mockDisconnect = jest.fn();
     mockObserve = jest.fn();
-    mockUnobserve = jest.fn();
-    observerCallback = jest.fn();
-    mockObserver = {
-      disconnect: mockDisconnect,
-      observe: mockObserve,
-      unobserve: mockUnobserve,
-    };
     mockIntersectionObserver = jest.fn().mockImplementation(callback => {
       observerCallback = callback;
-      return mockObserver;
+      return { disconnect: mockDisconnect, observe: mockObserve, unobserve: jest.fn() };
     });
     window.IntersectionObserver = mockIntersectionObserver;
   });
@@ -828,7 +789,9 @@ describe('VerticalFeed', () => {
 
   it('stops removed media and ignores visibility changes after unmount', () => {
     const visible = jest.fn();
-    const { rerender, unmount } = render(<VerticalFeed items={mockItems} onItemVisible={visible} />);
+    const { rerender, unmount } = render(
+      <VerticalFeed items={mockItems} onItemVisible={visible} />
+    );
     const [first, second] = screen.getAllByRole('article');
     const pause = jest.fn();
     Object.defineProperty(first.querySelector('video'), 'pause', { value: pause });
@@ -838,11 +801,17 @@ describe('VerticalFeed', () => {
     rerender(<VerticalFeed items={[mockItems[1]]} onItemVisible={visible} />);
     expect(pause).toHaveBeenCalledTimes(1);
 
-    unmount();
+    const pauseSecond = jest.fn();
+    Object.defineProperty(second.querySelector('video'), 'pause', { value: pauseSecond });
     act(() => {
       observerCallback([createIntersectionEntry(second, true, 1)], {} as IntersectionObserver);
     });
-    expect(visible).toHaveBeenCalledTimes(1);
+    unmount();
+    expect(pauseSecond).toHaveBeenCalledTimes(1);
+    act(() => {
+      observerCallback([createIntersectionEntry(second, true, 1)], {} as IntersectionObserver);
+    });
+    expect(visible).toHaveBeenCalledTimes(2);
   });
 
   it('reports native media loading errors', () => {
@@ -1119,9 +1088,7 @@ describe('VerticalFeed', () => {
     const playback = new Promise<void>((_resolve, reject) => {
       rejectPlayback = reject;
     });
-    const { rerender } = render(
-      <VerticalFeed items={mockItems} onVideoError={handleVideoError} />
-    );
+    const { rerender } = render(<VerticalFeed items={mockItems} onVideoError={handleVideoError} />);
     const feed = screen.getByRole('feed');
     const video = document.querySelector('video')!;
     Object.defineProperties(video, {
