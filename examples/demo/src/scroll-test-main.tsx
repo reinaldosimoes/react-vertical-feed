@@ -53,6 +53,7 @@ const ScrollTestApp = (): React.ReactElement => {
       <VerticalFeed
         ref={feedRef}
         items={items}
+        threshold={0}
         scrollBehavior="auto"
         style={{
           width: 320,

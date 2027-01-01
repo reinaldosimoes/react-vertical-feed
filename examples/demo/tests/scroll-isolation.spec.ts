@@ -79,7 +79,7 @@ test('preserves a manual pause when more videos load', async ({ page }) => {
   await expect(videos.last()).toHaveJSProperty('paused', false);
 });
 
-test('defers preload-none requests until a video becomes visible', async ({ page }) => {
+test('defers preload-none requests until a video has visible area at threshold zero', async ({ page }) => {
   const videos = page.locator('video');
   const requestedVideos = async () =>
     (await page.requests())
@@ -92,4 +92,5 @@ test('defers preload-none requests until a video becomes visible', async ({ page
   await page.getByRole('button', { name: 'Scroll to last item' }).click();
   await expect.poll(() => videos.last().evaluate(video => video.currentTime)).toBeGreaterThan(0);
   expect(await requestedVideos()).toContain('grasshopper.mp4');
+  await expect(videos.nth(1)).toHaveJSProperty('paused', true);
 });
