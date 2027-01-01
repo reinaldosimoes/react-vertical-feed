@@ -5,7 +5,6 @@ import { VerticalFeed, type VerticalFeedRef, type VideoItem } from '../../../src
 const initialItems: VideoItem[] = ['clouds', 'wind', 'grasshopper'].map(id => ({
   id,
   src: `${import.meta.env.BASE_URL}videos/${id}.mp4`,
-  autoPlay: id === 'clouds',
   muted: true,
   playsInline: true,
   preload: 'none',

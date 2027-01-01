@@ -78,3 +78,18 @@ test('preserves a manual pause when more videos load', async ({ page }) => {
   await expect(videos.last()).toBeInViewport();
   await expect(videos.last()).toHaveJSProperty('paused', false);
 });
+
+test('defers preload-none requests until a video becomes visible', async ({ page }) => {
+  const videos = page.locator('video');
+  const requestedVideos = async () =>
+    (await page.requests())
+      .filter(request => request.resourceType() === 'media')
+      .map(request => new URL(request.url()).pathname.split('/').pop());
+
+  await expect.poll(() => videos.first().evaluate(video => video.currentTime)).toBeGreaterThan(0);
+  expect(new Set(await requestedVideos())).toEqual(new Set(['clouds.mp4']));
+
+  await page.getByRole('button', { name: 'Scroll to last item' }).click();
+  await expect.poll(() => videos.last().evaluate(video => video.currentTime)).toBeGreaterThan(0);
+  expect(await requestedVideos()).toContain('grasshopper.mp4');
+});
